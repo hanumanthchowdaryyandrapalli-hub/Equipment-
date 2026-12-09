@@ -1,0 +1,487 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Equipment Management System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: sticky header + tab bar, summary strip first, working tables below, modal for every state change */
+:root{
+  --bg:#f3f4f2; --surface:#ffffff; --surface2:#eceeea; --line:#d9dcd6; --fg:#181c1a; --muted:#5c645f;
+  --accent:#1d5f8c; --accent-fg:#ffffff; --accent-soft:#dbe9f3;
+  --ok:#1f7a4d; --ok-soft:#d9efe3; --info:#1d5f8c; --info-soft:#dbe9f3;
+  --warn:#9a5b00; --warn-soft:#f8e6c4; --bad:#b3261e; --bad-soft:#f7d9d6; --off:#5c645f; --off-soft:#e2e4e0;
+  --font-body:'Archivo',system-ui,-apple-system,'Segoe UI',sans-serif; --font-mono:'IBM Plex Mono',ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#121614; --surface:#1b201e; --surface2:#242a27; --line:#333b37; --fg:#e8ece9; --muted:#9aa49e;
+  --accent:#6bb3e0; --accent-fg:#0d1a22; --accent-soft:#1c3446;
+  --ok:#5fcf97; --ok-soft:#18362a; --info:#6bb3e0; --info-soft:#1c3446;
+  --warn:#f0b64f; --warn-soft:#3d2e0f; --bad:#ff8a80; --bad-soft:#44201d; --off:#9aa49e; --off-soft:#2b312e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#121614; --surface:#1b201e; --surface2:#242a27; --line:#333b37; --fg:#e8ece9; --muted:#9aa49e;
+  --accent:#6bb3e0; --accent-fg:#0d1a22; --accent-soft:#1c3446;
+  --ok:#5fcf97; --ok-soft:#18362a; --info:#6bb3e0; --info-soft:#1c3446;
+  --warn:#f0b64f; --warn-soft:#3d2e0f; --bad:#ff8a80; --bad-soft:#44201d; --off:#9aa49e; --off-soft:#2b312e; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:14px;line-height:1.45}
+.wrap{max-width:1180px;margin:0 auto;padding-inline:16px;padding-block:0 48px}
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.top-in{max-width:1180px;margin:0 auto;padding:12px 16px 0;display:flex;flex-direction:column;gap:10px}
+.brand{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-size:1.2rem;font-weight:700;margin:0;letter-spacing:-.01em}
+.sample{font-size:.75rem;color:var(--muted)}
+.sample button{margin-left:6px}
+nav{display:flex;gap:2px;overflow-x:auto}
+nav button{background:none;border:0;border-bottom:3px solid transparent;color:var(--muted);font:inherit;font-weight:500;padding:8px 12px;cursor:pointer;white-space:nowrap}
+nav button[aria-current="true"]{color:var(--fg);border-color:var(--accent)}
+nav .n{font-family:var(--font-mono);font-size:.72rem;background:var(--bad-soft);color:var(--bad);border-radius:9px;padding:0 6px;margin-left:5px}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn{background:var(--surface);border:1px solid var(--line);border-radius:5px;padding:6px 12px;cursor:pointer;font-weight:500}
+.btn:hover{background:var(--surface2)}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.btn.pri:hover{filter:brightness(1.08)}
+.btn.danger{color:var(--bad);border-color:var(--bad)}
+.btn.sm{padding:3px 9px;font-size:.82rem}
+.link{background:none;border:0;padding:0;color:var(--accent);cursor:pointer;text-align:left;font-weight:500}
+.link:hover{text-decoration:underline}
+main{padding-top:18px;display:flex;flex-direction:column;gap:18px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row.sb{justify-content:space-between}
+h2{font-size:.95rem;margin:0;font-weight:600}
+.cap{font-size:.72rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:600}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:6px}
+.panel>.ph{padding:10px 14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+.panel>.pb{padding:14px}
+.grid2{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:18px}
+@media(max-width:820px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+@media(max-width:820px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpis .kpi:first-child{grid-column:span 2}}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:10px 14px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:2px}
+.kpi:hover{border-color:var(--accent)}
+.kpi b{font-size:1.7rem;line-height:1.1;font-weight:700;font-variant-numeric:tabular-nums}
+.kpi span{color:var(--muted);font-size:.8rem}
+.life{display:flex;flex-wrap:wrap;gap:0;align-items:stretch}
+.stage{flex:1 1 130px;padding:10px 14px;border-right:1px solid var(--line);min-width:0}
+.stage:last-child{border-right:0}
+.stage b{font-size:1.2rem;font-variant-numeric:tabular-nums;display:block}
+.stage .cap{display:block}
+.stage p{margin:2px 0 0;color:var(--muted);font-size:.78rem}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:640px}
+th{font-size:.7rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);text-align:left;padding:8px 14px;border-bottom:1px solid var(--line);font-weight:600;white-space:nowrap}
+td{padding:9px 14px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+tbody tr:hover{background:var(--surface2)}
+.id{font-family:var(--font-mono);font-size:.82rem;white-space:nowrap}
+.num{font-variant-numeric:tabular-nums;font-family:var(--font-mono);font-size:.82rem}
+.sub{color:var(--muted);font-size:.8rem}
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:11px;padding:1px 10px 1px 8px;font-size:.78rem;font-weight:600;white-space:nowrap}
+.pill::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.pill.available{background:var(--ok-soft);color:var(--ok)}
+.pill.allocated{background:var(--info-soft);color:var(--info)}
+.pill.repair{background:var(--bad-soft);color:var(--bad)}
+.pill.retired{background:var(--off-soft);color:var(--off)}
+.tag{font-size:.74rem;font-weight:600;border-radius:3px;padding:1px 6px;white-space:nowrap}
+.tag.warn{background:var(--warn-soft);color:var(--warn)}
+.tag.bad{background:var(--bad-soft);color:var(--bad)}
+.tag.ok{background:var(--ok-soft);color:var(--ok)}
+input,select,textarea{background:var(--surface);border:1px solid var(--line);border-radius:5px;padding:6px 9px;min-width:0}
+textarea{width:100%;resize:vertical}
+.search{flex:1 1 220px}
+.list{list-style:none;margin:0;padding:0}
+.list li{padding:10px 14px;border-bottom:1px solid var(--line);display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+.list li:last-child{border-bottom:0}
+.list .l{min-width:0;display:flex;flex-direction:column;gap:2px}
+.empty{padding:18px 14px;color:var(--muted)}
+.log li{display:grid;grid-template-columns:78px minmax(0,1fr);gap:10px;padding:8px 14px;border-bottom:1px solid var(--line);align-items:baseline}
+.log li:last-child{border-bottom:0}
+.log .d{font-family:var(--font-mono);font-size:.76rem;color:var(--muted)}
+.bars{display:flex;flex-direction:column;gap:9px}
+.bar{display:grid;grid-template-columns:110px minmax(0,1fr) 70px;gap:10px;align-items:center}
+.bar .t{height:14px;background:var(--surface2);border-radius:2px;overflow:hidden;display:flex}
+.bar .t i{display:block;height:100%}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:.78rem;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px}
+.ov{position:fixed;inset:0;background:rgba(10,14,12,.55);z-index:20;display:flex;align-items:flex-start;justify-content:center;padding:calc(env(safe-area-inset-top,0px) + 4vh) 16px 16px;overflow-y:auto}
+.modal{background:var(--surface);border:1px solid var(--line);border-radius:8px;width:100%;max-width:620px;box-shadow:0 12px 40px rgba(0,0,0,.3)}
+.modal.wide{max-width:780px}
+.mh{padding:14px 18px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.mb{padding:16px 18px;display:flex;flex-direction:column;gap:14px}
+.mf{padding:12px 18px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(max-width:560px){.form{grid-template-columns:minmax(0,1fr)}}
+.form label{display:flex;flex-direction:column;gap:4px;font-size:.8rem;color:var(--muted);font-weight:500}
+.form label.full{grid-column:1/-1}
+.form input,.form select{width:100%;color:var(--fg)}
+.dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media(max-width:560px){.dl{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.dl div{display:flex;flex-direction:column;min-width:0;overflow-wrap:anywhere}
+.note{background:var(--warn-soft);color:var(--warn);border-radius:5px;padding:8px 12px;font-size:.84rem;font-weight:500}
+.note.bad{background:var(--bad-soft);color:var(--bad)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 16px);background:var(--fg);color:var(--bg);padding:9px 16px;border-radius:6px;z-index:30;max-width:calc(100% - 32px);font-weight:500}
+textarea.csv{font-family:var(--font-mono);font-size:.76rem;height:150px;white-space:pre}
+@media(prefers-reduced-motion:no-preference){.toast{animation:in .18s ease-out}@keyframes in{from{opacity:0;transform:translate(-50%,6px)}}}
+</style>
+
+<header class="top"><div class="top-in">
+  <div class="brand"><h1>Equipment Management System</h1>
+    <div class="sample" id="sampleNote">Example data. <button class="btn sm" data-act="reset">Reset examples</button></div></div>
+  <nav id="nav"></nav>
+</div></header>
+<div class="wrap"><main id="main"></main></div>
+<div id="layer"></div>
+
+<script>
+/* ---------- helpers ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const iso = d => d.toISOString().slice(0,10);
+const TODAY = iso(new Date());
+const addDays = (s,n) => { const d = new Date(s+'T00:00:00Z'); d.setUTCDate(d.getUTCDate()+n); return iso(d); };
+const diff = (a,b) => Math.round((new Date(a+'T00:00:00Z') - new Date(b+'T00:00:00Z'))/864e5);
+const fmtD = s => s ? new Date(s+'T00:00:00Z').toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric',timeZone:'UTC'}) : '-';
+const money = n => '₹' + Math.round(n||0).toLocaleString('en-IN');
+const CATS = {LAP:'Laptop',PRJ:'Projector',TOL:'Power tool',LAB:'Lab instrument',VEH:'Vehicle',PRN:'Printer',CAM:'Camera'};
+const STATUS = {available:'Available',allocated:'Allocated',repair:'Under repair',retired:'Retired'};
+const LIFE_YEARS = 5, RETIRE_RATIO = 0.6, SOON = 7;
+
+/* ---------- state ---------- */
+const KEY = 'ems-prototype-v1';
+let S, tab = 'dashboard', filt = {q:'',status:'',cat:''};
+function seed(){
+  const e = (id,name,cat,serial,loc,buy,cost,warr,interval,status,extra={}) => Object.assign({
+    id,name,cat,serial,location:loc,purchased:addDays(TODAY,-buy),cost,warrantyEnd:addDays(TODAY,-buy+warr*30),
+    interval,lastService:addDays(TODAY,-Math.min(buy,interval-Math.round(interval/4))),status,holder:'',dept:'',dueBack:'',
+    waitlist:[],repairSpent:0,estimate:0,fault:''},extra);
+  const eq = [
+    e('LAP-0001','Dell Latitude 5440','LAP','DL5440-8821','IT store',400,72000,36,180,'allocated',{holder:'Ananya Rao',dept:'Finance',dueBack:addDays(TODAY,20),lastService:addDays(TODAY,-170)}),
+    e('LAP-0002','MacBook Pro 14','LAP','MBP14-3307','IT store',250,189000,12,180,'available'),
+    e('LAP-0003','Lenovo ThinkPad T14','LAP','TP14-5520','IT store',900,64000,36,180,'repair',{fault:'Battery swelling, will not charge',estimate:21000,repairSpent:0}),
+    e('PRJ-0001','Epson EB-X49','PRJ','EBX49-1188','Seminar hall',700,38000,24,120,'allocated',{holder:'Dr. Meena Iyer',dept:'Training',dueBack:addDays(TODAY,-3),lastService:addDays(TODAY,-60)}),
+    e('PRJ-0002','BenQ MW550','PRJ','MW550-9021','Seminar hall',320,33000,24,120,'available',{lastService:addDays(TODAY,-125)}),
+    e('TOL-0001','Bosch GBH 2-26 Rotary Hammer','TOL','GBH-4412','Workshop',500,18500,12,90,'allocated',{holder:'Ravi Kumar',dept:'Maintenance',dueBack:addDays(TODAY,2),lastService:addDays(TODAY,-60)}),
+    e('TOL-0002','Makita Angle Grinder','TOL','MKT-7730','Workshop',610,6200,12,90,'available',{lastService:addDays(TODAY,-84)}),
+    e('TOL-0003','Hilti Drill Driver','TOL','HLT-1205','Workshop',1500,9800,12,90,'repair',{fault:'Chuck jammed, motor overheating',estimate:7400,lastService:addDays(TODAY,-200)}),
+    e('LAB-0001','Rigol Oscilloscope DS1054Z','LAB','DS1054-0098','Electronics lab',800,41000,24,365,'available',{lastService:addDays(TODAY,-350)}),
+    e('LAB-0002','Fluke 87V Multimeter','LAB','F87V-6641','Electronics lab',420,32000,24,365,'allocated',{holder:'Karthik S',dept:'R&D',dueBack:addDays(TODAY,9),lastService:addDays(TODAY,-250)}),
+    e('VEH-0001','Mahindra Bolero Pickup','VEH','KA05-MB-4410','Parking bay B',1100,845000,24,180,'available',{lastService:addDays(TODAY,-195)}),
+    e('PRN-0001','HP LaserJet M404dn','PRN','M404-2210','Admin office',1700,24000,12,120,'retired',{lastService:addDays(TODAY,-400),repairSpent:15200}),
+    e('CAM-0001','Canon EOS R50','CAM','R50-7783','Media room',150,72000,12,180,'available',{lastService:addDays(TODAY,-60)}),
+    e('PRN-0002','Epson EcoTank L3250','PRN','L3250-5509','Admin office',200,15500,12,120,'allocated',{holder:'Sunita Reddy',dept:'Admin',dueBack:addDays(TODAY,45),lastService:addDays(TODAY,-30)}),
+  ];
+  const H = (d,id,type,note) => ({date:addDays(TODAY,d),id,type,note});
+  const hist = [
+    H(-400,'PRN-0001','Serviced','Roller replaced, cost ₹3,200'),H(-120,'PRN-0001','Fault reported','Paper feed failure'),H(-110,'PRN-0001','Repaired','Cost ₹12,000'),
+    H(-60,'PRN-0001','Retired','Repair cost exceeded 60% of book value'),
+    H(-28,'LAP-0003','Allocated','To Vikram N (Sales)'),H(-6,'LAP-0003','Returned','Condition: fault found'),H(-6,'LAP-0003','Fault reported','Battery swelling, will not charge'),
+    H(-14,'TOL-0003','Fault reported','Chuck jammed, motor overheating'),
+    H(-12,'PRJ-0001','Allocated','To Dr. Meena Iyer (Training)'),H(-9,'LAP-0001','Allocated','To Ananya Rao (Finance)'),
+    H(-5,'TOL-0001','Allocated','To Ravi Kumar (Maintenance)'),H(-3,'LAB-0002','Allocated','To Karthik S (R&D)'),
+    H(-2,'PRN-0002','Allocated','To Sunita Reddy (Admin)'),H(-1,'LAP-0002','Registered','New asset added'),
+  ];
+  return {eq,hist,seq:{LAP:3,PRJ:2,TOL:3,LAB:2,VEH:1,PRN:2,CAM:1}};
+}
+function load(){ try{ const r = localStorage.getItem(KEY); if(r) return JSON.parse(r);}catch(e){} return seed(); }
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+S = load();
+
+/* ---------- derived ---------- */
+const get = id => S.eq.find(x => x.id === id);
+const nextService = e => addDays(e.lastService, e.interval);
+const bookValue = e => { const age = Math.max(0, diff(TODAY,e.purchased))/365; return e.cost * Math.max(0.1, 1 - age/LIFE_YEARS); };
+const svcState = e => { if(e.status==='retired'||e.status==='repair') return null; const d = diff(nextService(e),TODAY); return d<0?{k:'bad',t:`Service overdue ${-d}d`}:d<=SOON?{k:'warn',t:d===0?'Service due today':`Service in ${d}d`}:null; };
+const overdueReturn = e => e.status==='allocated' && e.dueBack && e.dueBack < TODAY;
+const uneconomical = e => e.status==='repair' && e.estimate > 0 && e.estimate >= RETIRE_RATIO*bookValue(e);
+function log(id,type,note){ S.hist.unshift({date:TODAY,id,type,note}); }
+function commit(msg){ save(); render(); if(msg) toast(msg); }
+function attention(){
+  const out = [];
+  S.eq.forEach(e => {
+    if(overdueReturn(e)) out.push({e,k:'bad',t:`Return overdue by ${diff(TODAY,e.dueBack)}d`,sub:`With ${e.holder} (${e.dept})`,act:'return',label:'Return'});
+    const s = svcState(e); if(s) out.push({e,k:s.k,t:s.t,sub:`Last serviced ${fmtD(e.lastService)}`,act:'service',label:'Log service'});
+    if(uneconomical(e)) out.push({e,k:'bad',t:'Repair may not be economical',sub:`Estimate ${money(e.estimate)} vs book value ${money(bookValue(e))}`,act:'repairdone',label:'Decide'});
+  });
+  return out.sort((a,b)=> (a.k==='bad'?0:1)-(b.k==='bad'?0:1));
+}
+
+/* ---------- views ---------- */
+const pill = s => `<span class="pill ${s}">${STATUS[s]}</span>`;
+const idLink = id => `<button class="link id" data-act="open" data-id="${esc(id)}">${esc(id)}</button>`;
+
+function vDashboard(){
+  const c = k => S.eq.filter(e=>e.status===k).length, live = S.eq.filter(e=>e.status!=='retired').length;
+  const att = attention();
+  const kp = (n,l,st) => `<button class="kpi" data-act="goto" data-tab="equipment" data-status="${st}"><b>${n}</b><span>${l}</span></button>`;
+  const inUse = c('allocated'), ready = c('available');
+  return `
+  <div class="kpis">${kp(S.eq.length,'Registered assets','')}${kp(ready,'Available','available')}${kp(inUse,'Allocated','allocated')}${kp(c('repair'),'Under repair','repair')}${kp(c('retired'),'Retired','retired')}</div>
+  <section class="panel"><div class="ph"><h2>Lifecycle</h2><span class="sub">Where every asset is right now</span></div>
+    <div class="life">
+      <div class="stage"><span class="cap">1 Register</span><b>${S.eq.length}</b><p>Each gets a unique ID</p></div>
+      <div class="stage"><span class="cap">2 Available</span><b>${ready}</b><p>Ready to allocate</p></div>
+      <div class="stage"><span class="cap">3 In use</span><b>${inUse}</b><p>${live? Math.round(inUse/live*100):0}% utilisation</p></div>
+      <div class="stage"><span class="cap">4 Repair</span><b>${c('repair')}</b><p>Inspect, fix, return</p></div>
+      <div class="stage"><span class="cap">5 Retired</span><b>${c('retired')}</b><p>Disposed or written off</p></div>
+    </div></section>
+  <div class="grid2">
+    <section class="panel"><div class="ph"><h2>Needs attention</h2><span class="sub">${att.length} item${att.length===1?'':'s'}</span></div>
+      ${att.length? `<ul class="list">${att.map(a=>`<li><div class="l"><span>${idLink(a.e.id)} <span class="sub">${esc(a.e.name)}</span></span><span class="sub">${esc(a.sub)}</span></div>
+        <div class="row"><span class="tag ${a.k}">${esc(a.t)}</span><button class="btn sm" data-act="${a.act}" data-id="${esc(a.e.id)}">${a.label}</button></div></li>`).join('')}</ul>` : `<div class="empty">Nothing overdue. All returns and services are on schedule.</div>`}
+    </section>
+    <section class="panel"><div class="ph"><h2>Recent activity</h2></div>
+      <ul class="list log">${S.hist.slice(0,9).map(h=>`<li><span class="d">${fmtD(h.date).slice(0,6)}</span><span>${idLink(h.id)} <b>${esc(h.type)}</b><br><span class="sub">${esc(h.note)}</span></span></li>`).join('')}</ul>
+    </section>
+  </div>`;
+}
+
+function filtered(){
+  const q = filt.q.trim().toLowerCase();
+  return S.eq.filter(e => (!filt.status||e.status===filt.status) && (!filt.cat||e.cat===filt.cat) &&
+    (!q || [e.id,e.name,e.serial,e.holder,e.dept,e.location,CATS[e.cat]].join(' ').toLowerCase().includes(q)));
+}
+function vEquipment(){
+  const rows = filtered();
+  return `<div class="row sb"><div class="row" style="flex:1">
+    <input class="search" id="q" type="search" placeholder="Search ID, name, serial, person, location" value="${esc(filt.q)}">
+    <select id="fs" aria-label="Status"><option value="">All statuses</option>${Object.entries(STATUS).map(([k,v])=>`<option value="${k}" ${filt.status===k?'selected':''}>${v}</option>`).join('')}</select>
+    <select id="fc" aria-label="Category"><option value="">All categories</option>${Object.entries(CATS).map(([k,v])=>`<option value="${k}" ${filt.cat===k?'selected':''}>${v}</option>`).join('')}</select></div>
+    <button class="btn pri" data-act="register">Register equipment</button></div>
+  <section class="panel"><div class="tw"><table><thead><tr><th>ID</th><th>Equipment</th><th>Status</th><th>With / location</th><th>Next service</th><th></th></tr></thead><tbody>
+  ${rows.map(e=>{const s=svcState(e);return `<tr><td>${idLink(e.id)}</td><td>${esc(e.name)}<br><span class="sub">${CATS[e.cat]} · ${esc(e.serial)}</span></td>
+   <td>${pill(e.status)}${overdueReturn(e)?' <span class="tag bad">Overdue</span>':''}</td>
+   <td>${e.status==='allocated'?`${esc(e.holder)}<br><span class="sub">${esc(e.dept)} · due ${fmtD(e.dueBack)}</span>`:`<span class="sub">${esc(e.location)}</span>`}</td>
+   <td>${e.status==='retired'?'<span class="sub">-</span>':`<span class="num">${fmtD(nextService(e))}</span>${s?` <span class="tag ${s.k}">${s.t}</span>`:''}`}</td>
+   <td><button class="btn sm" data-act="open" data-id="${esc(e.id)}">Open</button></td></tr>`}).join('') || `<tr><td colspan="6" class="empty">No equipment matches. Clear the filters or register a new asset.</td></tr>`}
+  </tbody></table></div></section>`;
+}
+
+function vAllocations(){
+  const avail = S.eq.filter(e=>e.status==='available');
+  const out = S.eq.filter(e=>e.status==='allocated').sort((a,b)=>a.dueBack.localeCompare(b.dueBack));
+  const waits = S.eq.filter(e=>e.waitlist.length);
+  return `<section class="panel"><div class="ph"><h2>Issue equipment</h2><span class="sub">${avail.length} available now</span></div><div class="pb">
+    ${avail.length? `<form class="form" id="quickIssue">
+      <label class="full">Equipment<select id="qi-eq">${avail.map(e=>`<option value="${esc(e.id)}">${esc(e.id)} · ${esc(e.name)}</option>`).join('')}</select></label>
+      <label>User<input id="qi-who" required placeholder="Full name"></label>
+      <label>Department<input id="qi-dept" required placeholder="e.g. Finance"></label>
+      <label>Return by<input id="qi-due" type="date" required min="${TODAY}" value="${addDays(TODAY,14)}"></label>
+      <label style="justify-content:flex-end"><button class="btn pri" type="submit">Issue</button></label></form>`
+      : `<div class="empty" style="padding:0">Nothing is available. Join a waitlist from the equipment page, or return a unit.</div>`}</div></section>
+  <section class="panel"><div class="ph"><h2>Currently issued</h2><span class="sub">${out.length} out</span></div>
+    <div class="tw"><table><thead><tr><th>ID</th><th>Equipment</th><th>User</th><th>Return by</th><th></th></tr></thead><tbody>
+    ${out.map(e=>`<tr><td>${idLink(e.id)}</td><td>${esc(e.name)}</td><td>${esc(e.holder)}<br><span class="sub">${esc(e.dept)}</span></td>
+      <td><span class="num">${fmtD(e.dueBack)}</span> ${overdueReturn(e)?`<span class="tag bad">${diff(TODAY,e.dueBack)}d overdue</span>`:''}</td>
+      <td><button class="btn sm" data-act="return" data-id="${esc(e.id)}">Return</button></td></tr>`).join('')||`<tr><td colspan="5" class="empty">Nothing is issued.</td></tr>`}
+    </tbody></table></div></section>
+  ${waits.length?`<section class="panel"><div class="ph"><h2>Waitlists</h2></div><ul class="list">${waits.map(e=>`<li><div class="l"><span>${idLink(e.id)} <span class="sub">${esc(e.name)}</span></span><span class="sub">Waiting: ${e.waitlist.map(esc).join(', ')}</span></div>${pill(e.status)}</li>`).join('')}</ul></section>`:''}`;
+}
+
+function vMaintenance(){
+  const due = S.eq.filter(e=>(e.status==='available'||e.status==='allocated')).map(e=>({e,d:diff(nextService(e),TODAY)})).filter(x=>x.d<=30).sort((a,b)=>a.d-b.d);
+  const rep = S.eq.filter(e=>e.status==='repair');
+  const hist = S.hist.filter(h=>['Serviced','Fault reported','Repaired','Retired'].includes(h.type)).slice(0,12);
+  return `<div class="grid2">
+  <section class="panel"><div class="ph"><h2>Preventive maintenance</h2><span class="sub">Due within 30 days</span></div>
+    ${due.length?`<ul class="list">${due.map(({e,d})=>`<li><div class="l"><span>${idLink(e.id)} <span class="sub">${esc(e.name)}</span></span>
+      <span class="sub">Every ${e.interval} days · last ${fmtD(e.lastService)}</span></div>
+      <div class="row"><span class="tag ${d<0?'bad':d<=SOON?'warn':'ok'}">${d<0?`${-d}d overdue`:d===0?'Today':`In ${d}d`}</span>
+      ${e.status==='available'?`<button class="btn sm" data-act="service" data-id="${esc(e.id)}">Log service</button>`:`<span class="sub">Issued: return first</span>`}</div></li>`).join('')}</ul>`:`<div class="empty">No services due in the next 30 days.</div>`}</section>
+  <section class="panel"><div class="ph"><h2>In repair</h2><span class="sub">${rep.length}</span></div>
+    ${rep.length?`<ul class="list">${rep.map(e=>`<li><div class="l"><span>${idLink(e.id)} <span class="sub">${esc(e.name)}</span></span><span class="sub">${esc(e.fault)}</span>
+      ${uneconomical(e)?`<span class="tag bad" style="align-self:flex-start">Estimate ${money(e.estimate)} is over ${RETIRE_RATIO*100}% of book value</span>`:e.estimate?`<span class="sub">Estimate ${money(e.estimate)}</span>`:''}</div>
+      <button class="btn sm" data-act="repairdone" data-id="${esc(e.id)}">Close repair</button></li>`).join('')}</ul>`:`<div class="empty">No equipment in repair.</div>`}</section></div>
+  <section class="panel"><div class="ph"><h2>Maintenance history</h2></div><ul class="list log">${hist.map(h=>`<li><span class="d">${fmtD(h.date).slice(0,6)}</span><span>${idLink(h.id)} <b>${esc(h.type)}</b> <span class="sub">${esc(h.note)}</span></span></li>`).join('')}</ul></section>`;
+}
+
+function csv(){
+  const head = ['ID','Name','Category','Serial','Status','Holder','Department','Location','Purchased','Cost','Book value','Next service','Repair spend'];
+  const q = v => '"'+String(v??'').replace(/"/g,'""')+'"';
+  return [head.join(',')].concat(S.eq.map(e=>[e.id,e.name,CATS[e.cat],e.serial,STATUS[e.status],e.holder,e.dept,e.location,e.purchased,e.cost,Math.round(bookValue(e)),e.status==='retired'?'':nextService(e),e.repairSpent].map(q).join(','))).join('\n');
+}
+function vReports(){
+  const live = S.eq.filter(e=>e.status!=='retired');
+  const byCat = Object.keys(CATS).map(k=>({k,n:S.eq.filter(e=>e.cat===k&&e.status!=='retired')})).filter(x=>x.n.length);
+  const col = {available:'var(--ok)',allocated:'var(--info)',repair:'var(--bad)'};
+  const tot = live.reduce((a,e)=>a+e.cost,0), bv = live.reduce((a,e)=>a+bookValue(e),0), rs = S.eq.reduce((a,e)=>a+e.repairSpent,0);
+  const stat = (v,l)=>`<div><b style="font-size:1.3rem;font-variant-numeric:tabular-nums">${v}</b><br><span class="sub">${l}</span></div>`;
+  return `<section class="panel"><div class="ph"><h2>Asset value</h2><span class="sub">Straight-line over ${LIFE_YEARS} years, active assets</span></div>
+    <div class="pb dl">${stat(money(tot),'Purchase cost')}${stat(money(bv),'Book value now')}${stat(money(rs),'Lifetime repair spend')}</div></section>
+  <section class="panel"><div class="ph"><h2>Utilisation by category</h2><div class="legend"><span><i style="background:var(--ok)"></i>Available</span><span><i style="background:var(--info)"></i>Allocated</span><span><i style="background:var(--bad)"></i>Under repair</span></div></div>
+    <div class="pb bars">${byCat.map(({k,n})=>{const t=n.length;return `<div class="bar"><span>${CATS[k]}</span><div class="t" role="img" aria-label="${CATS[k]}: ${['available','allocated','repair'].map(s=>n.filter(e=>e.status===s).length+' '+STATUS[s].toLowerCase()).join(', ')}">${['allocated','available','repair'].map(s=>{const c=n.filter(e=>e.status===s).length;return c?`<i style="width:${c/t*100}%;background:${col[s]}"></i>`:''}).join('')}</div><span class="num">${Math.round(n.filter(e=>e.status==='allocated').length/t*100)}% used</span></div>`}).join('')}</div></section>
+  <section class="panel"><div class="ph"><h2>Asset register export</h2><button class="btn sm" data-act="copycsv">Copy CSV</button></div><div class="pb"><textarea class="csv" id="csvbox" readonly aria-label="CSV">${esc(csv())}</textarea><p class="sub" style="margin:8px 0 0">Paste into Excel or Google Sheets.</p></div></section>`;
+}
+
+const VIEWS = {dashboard:['Dashboard',vDashboard],equipment:['Equipment',vEquipment],allocations:['Allocations',vAllocations],maintenance:['Maintenance',vMaintenance],reports:['Reports',vReports]};
+function render(){
+  const n = attention().length;
+  $('#nav').innerHTML = Object.entries(VIEWS).map(([k,[l]])=>`<button data-act="tab" data-tab="${k}" ${k===tab?'aria-current="true"':''}>${l}${k==='dashboard'&&n?`<span class="n">${n}</span>`:''}</button>`).join('');
+  const q = document.activeElement && document.activeElement.id==='q' ? document.activeElement.selectionStart : null;
+  $('#main').innerHTML = VIEWS[tab][1]();
+  if(q!==null){ const el=$('#q'); if(el){ el.focus(); el.setSelectionRange(q,q);} }
+  if(window.__open) detail(window.__open, true);
+}
+
+/* ---------- modals ---------- */
+function modal(title, body, foot, wide){
+  $('#layer').innerHTML = `<div class="ov" data-act="closebg"><div class="modal ${wide?'wide':''}" role="dialog" aria-modal="true" aria-label="${esc(title)}">
+    <div class="mh"><h2 style="font-size:1.05rem">${title}</h2><button class="btn sm" data-act="close" aria-label="Close">Close</button></div>
+    <div class="mb">${body}</div>${foot?`<div class="mf">${foot}</div>`:''}</div></div>`;
+}
+function closeModal(){ window.__open=null; $('#layer').innerHTML=''; }
+const field = (id,label,html,full) => `<label class="${full?'full':''}">${label}${html}</label>`;
+const val = id => ($('#'+id)||{}).value?.trim?.() ?? '';
+
+function detail(id, keep){
+  const e = get(id); if(!e) return closeModal();
+  window.__open = id;
+  const alts = e.status==='allocated'||e.status==='repair' ? S.eq.filter(x=>x.cat===e.cat&&x.status==='available'&&x.id!==e.id) : [];
+  const hist = S.hist.filter(h=>h.id===id);
+  const s = svcState(e);
+  const actions = {
+    available:`<button class="btn" data-act="service" data-id="${id}">Log service</button><button class="btn" data-act="fault" data-id="${id}">Report fault</button><button class="btn danger" data-act="retire" data-id="${id}">Retire</button><button class="btn pri" data-act="allocate" data-id="${id}">Allocate</button>`,
+    allocated:`<button class="btn" data-act="fault" data-id="${id}">Report fault</button><button class="btn" data-act="waitadd" data-id="${id}">Join waitlist</button><button class="btn pri" data-act="return" data-id="${id}">Return</button>`,
+    repair:`<button class="btn" data-act="waitadd" data-id="${id}">Join waitlist</button><button class="btn pri" data-act="repairdone" data-id="${id}">Close repair</button>`,
+    retired:''}[e.status];
+  modal(`<span class="id">${esc(e.id)}</span> ${esc(e.name)}`,`
+    <div class="row">${pill(e.status)}${s?`<span class="tag ${s.k}">${s.t}</span>`:''}${overdueReturn(e)?`<span class="tag bad">Return overdue</span>`:''}</div>
+    ${e.status==='repair'?`<div class="note ${uneconomical(e)?'bad':''}">${esc(e.fault)}${e.estimate?` · Estimate ${money(e.estimate)}`:''}${uneconomical(e)?'. Repair is over 60% of book value. Consider retiring.':''}</div>`:''}
+    <div class="dl">
+      <div><span class="cap">Category</span>${CATS[e.cat]}</div><div><span class="cap">Serial</span><span class="num">${esc(e.serial)}</span></div><div><span class="cap">Location</span>${esc(e.location)}</div>
+      <div><span class="cap">Purchased</span>${fmtD(e.purchased)}</div><div><span class="cap">Cost</span>${money(e.cost)}</div><div><span class="cap">Book value</span>${money(bookValue(e))}</div>
+      <div><span class="cap">Warranty</span>${e.warrantyEnd<TODAY?'Expired '+fmtD(e.warrantyEnd):'Until '+fmtD(e.warrantyEnd)}</div><div><span class="cap">Next service</span>${e.status==='retired'?'-':fmtD(nextService(e))}</div><div><span class="cap">Repair spend</span>${money(e.repairSpent)}</div>
+      ${e.status==='allocated'?`<div><span class="cap">Holder</span>${esc(e.holder)} (${esc(e.dept)})</div><div><span class="cap">Return by</span>${fmtD(e.dueBack)}</div>`:''}
+    </div>
+    ${e.waitlist.length?`<div><span class="cap">Waitlist</span><br>${e.waitlist.map(esc).join(', ')}</div>`:''}
+    ${alts.length?`<div><span class="cap">Unavailable? Other ${CATS[e.cat].toLowerCase()}s ready now</span><ul class="list" style="border:1px solid var(--line);border-radius:5px;margin-top:6px">${alts.map(a=>`<li><span>${idLink(a.id)} <span class="sub">${esc(a.name)}</span></span><button class="btn sm" data-act="allocate" data-id="${a.id}">Allocate</button></li>`).join('')}</ul></div>`:''}
+    <div><span class="cap">History</span><ul class="list log" style="margin-top:6px;border:1px solid var(--line);border-radius:5px">${hist.map(h=>`<li><span class="d">${fmtD(h.date)}</span><span><b>${esc(h.type)}</b> <span class="sub">${esc(h.note)}</span></span></li>`).join('')||'<li class="empty">No history yet.</li>'}</ul></div>`, actions, true);
+}
+
+function form(title, id, fieldsHtml, submitLabel, onSubmit, danger){
+  modal(title, `<form class="form" id="f" novalidate>${fieldsHtml}</form>`,
+    `<button class="btn" data-act="${id?'open':'close'}" data-id="${esc(id||'')}">Cancel</button><button class="btn ${danger?'danger':'pri'}" data-act="submit">${submitLabel}</button>`);
+  window.__submit = onSubmit; window.__open = null;
+  const f = $('#f'); f.addEventListener('submit', ev=>{ev.preventDefault();doSubmit();});
+  const first = f.querySelector('input,select,textarea'); if(first) first.focus();
+}
+function doSubmit(){
+  const f = $('#f'); if(!f) return;
+  const bad = [...f.querySelectorAll('[required]')].find(x=>!x.value.trim());
+  if(bad){ bad.focus(); bad.style.borderColor='var(--bad)'; return toast('Fill in the highlighted field'); }
+  window.__submit();
+}
+
+const A = {
+  register(){
+    form('Register equipment', null,
+      field('r-name','Name',`<input id="r-name" required placeholder="e.g. Dell Latitude 5440">`,true)+
+      field('r-cat','Category',`<select id="r-cat">${Object.entries(CATS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select>`)+
+      field('r-serial','Serial number',`<input id="r-serial" required>`)+
+      field('r-loc','Storage location',`<input id="r-loc" required placeholder="e.g. IT store">`)+
+      field('r-date','Purchase date',`<input id="r-date" type="date" max="${TODAY}" value="${TODAY}" required>`)+
+      field('r-cost','Cost (₹)',`<input id="r-cost" type="number" min="0" required>`)+
+      field('r-warr','Warranty (months)',`<input id="r-warr" type="number" min="0" value="12">`)+
+      field('r-int','Service every (days)',`<input id="r-int" type="number" min="7" value="180" required>`),
+      'Register', ()=>{
+        const serial = val('r-serial');
+        if(S.eq.some(x=>x.serial.toLowerCase()===serial.toLowerCase())) return toast('That serial number is already registered');
+        const cat = val('r-cat'); S.seq[cat] = (S.seq[cat]||0)+1;
+        const id = cat+'-'+String(S.seq[cat]).padStart(4,'0');
+        S.eq.push({id,name:val('r-name'),cat,serial,location:val('r-loc'),purchased:val('r-date'),cost:+val('r-cost'),
+          warrantyEnd:addDays(val('r-date'),(+val('r-warr')||0)*30),interval:+val('r-int'),lastService:TODAY,status:'available',holder:'',dept:'',dueBack:'',waitlist:[],repairSpent:0,estimate:0,fault:''});
+        log(id,'Registered','New asset added'); closeModal(); commit(`Registered as ${id}`);
+      });
+  },
+  allocate(id){
+    const e = get(id);
+    form(`Allocate ${esc(e.id)}`, id,
+      field('a-who','User',`<input id="a-who" required placeholder="Full name">`)+field('a-dept','Department',`<input id="a-dept" required>`)+
+      field('a-due','Return by',`<input id="a-due" type="date" min="${TODAY}" value="${addDays(TODAY,14)}" required>`,true),
+      'Allocate', ()=>{ issue(id,val('a-who'),val('a-dept'),val('a-due')); closeModal(); commit(`${id} allocated to ${e.holder}`); });
+  },
+  return(id){
+    const e = get(id);
+    form(`Return ${esc(e.id)}`, id,
+      field('t-cond','Condition on return',`<select id="t-cond"><option value="ok">Working, no issues</option><option value="fault">Fault found</option></select>`,true)+
+      field('t-note','Notes or fault description',`<textarea id="t-note" rows="2" placeholder="Required if a fault was found"></textarea>`,true),
+      'Confirm return', ()=>{
+        const bad = val('t-cond')==='fault'; if(bad && !val('t-note')) return toast('Describe the fault');
+        const who = e.holder; log(id,'Returned',`By ${who}. ${bad?'Fault found':'Condition ok'}`);
+        Object.assign(e,{holder:'',dept:'',dueBack:''});
+        if(bad){ e.status='repair'; e.fault=val('t-note'); e.estimate=0; log(id,'Fault reported',e.fault); }
+        else { e.status='available'; notifyWait(e); }
+        closeModal(); commit(bad?`${id} sent for repair`:`${id} is available again`);
+      });
+  },
+  fault(id){
+    const e = get(id);
+    form(`Report fault on ${esc(e.id)}`, id,
+      field('f-d','What is wrong?',`<textarea id="f-d" rows="2" required></textarea>`,true)+
+      field('f-est','Estimated repair cost (₹)',`<input id="f-est" type="number" min="0" placeholder="Optional">`,true),
+      'Send for repair', ()=>{
+        if(e.status==='allocated'){ log(id,'Returned',`By ${e.holder}. Fault found`); Object.assign(e,{holder:'',dept:'',dueBack:''}); }
+        e.status='repair'; e.fault=val('f-d'); e.estimate=+val('f-est')||0; log(id,'Fault reported',e.fault);
+        closeModal(); commit(uneconomical(e)?`${id} in repair. The estimate is high, consider retiring`:`${id} sent for repair`);
+      });
+  },
+  repairdone(id){
+    const e = get(id);
+    form(`Close repair on ${esc(e.id)}`, id,
+      `<div class="full note ${uneconomical(e)?'bad':''}" style="grid-column:1/-1">${esc(e.fault)}${e.estimate?` · Estimate ${money(e.estimate)} vs book value ${money(bookValue(e))}`:''}</div>`+
+      field('d-cost','Actual repair cost (₹)',`<input id="d-cost" type="number" min="0" value="${e.estimate||0}" required>`)+
+      field('d-note','Work done',`<input id="d-note" placeholder="e.g. Battery replaced">`),
+      'Inspect and return to service', ()=>{
+        const c = +val('d-cost')||0; e.repairSpent += c; e.lastService = TODAY; e.status='available'; e.fault=''; e.estimate=0;
+        log(id,'Repaired',`Cost ${money(c)}${val('d-note')?'. '+val('d-note'):''}`); notifyWait(e); closeModal(); commit(`${id} is back in service`);
+      });
+    const f = $('.mf'); f.insertAdjacentHTML('afterbegin',`<button class="btn danger" data-act="retire" data-id="${esc(id)}" style="margin-right:auto">Not economical: retire</button>`);
+  },
+  service(id){
+    const e = get(id);
+    if(e.status==='allocated') return toast('Return the equipment before servicing');
+    form(`Log service for ${esc(e.id)}`, id,
+      field('s-note','Work done',`<input id="s-note" required placeholder="e.g. Cleaned, calibrated">`,true)+field('s-cost','Cost (₹)',`<input id="s-cost" type="number" min="0" value="0">`,true),
+      'Save service', ()=>{ const c=+val('s-cost')||0; e.repairSpent+=c; e.lastService=TODAY; log(id,'Serviced',`${val('s-note')}. Cost ${money(c)}`); closeModal(); commit(`Next service for ${id}: ${fmtD(nextService(e))}`); });
+  },
+  retire(id){
+    const e = get(id);
+    form(`Retire ${esc(e.id)}`, id,
+      `<div class="note" style="grid-column:1/-1">Retired equipment cannot be allocated again.</div>`+
+      field('x-r','Reason',`<select id="x-r"><option>Repair not economical</option><option>End of useful life</option><option>Lost or stolen</option><option>Sold or disposed</option></select>`,true),
+      'Retire equipment', ()=>{ if(e.status==='allocated'){Object.assign(e,{holder:'',dept:'',dueBack:''});} e.status='retired'; e.fault=''; e.waitlist=[]; log(id,'Retired',val('x-r')); closeModal(); commit(`${id} retired`); }, true);
+  },
+  waitadd(id){
+    form(`Join waitlist for ${esc(id)}`, id, field('w-n','Your name',`<input id="w-n" required>`,true), 'Join waitlist',
+      ()=>{ get(id).waitlist.push(val('w-n')); closeModal(); commit(`Added to the waitlist for ${id}`); });
+  },
+};
+function issue(id,who,dept,due){
+  const e = get(id); Object.assign(e,{status:'allocated',holder:who,dept,dueBack:due});
+  e.waitlist = e.waitlist.filter(n=>n.toLowerCase()!==who.toLowerCase()); log(id,'Allocated',`To ${who} (${dept}), due ${fmtD(due)}`);
+}
+function notifyWait(e){ if(e.waitlist.length) setTimeout(()=>toast(`${e.id} is free. Next in waitlist: ${e.waitlist[0]}`),50); }
+
+/* ---------- toast + events ---------- */
+let tt; function toast(m){ document.querySelectorAll('.toast').forEach(x=>x.remove()); const d=document.createElement('div'); d.className='toast'; d.setAttribute('role','status'); d.textContent=m; document.body.appendChild(d); clearTimeout(tt); tt=setTimeout(()=>d.remove(),3200); }
+document.addEventListener('click', ev=>{
+  const t = ev.target.closest('[data-act]'); if(!t) return;
+  const a = t.dataset.act, id = t.dataset.id;
+  if(a==='closebg'){ if(ev.target===t) closeModal(); return; }
+  if(a==='tab'){ tab=t.dataset.tab; return render(); }
+  if(a==='goto'){ tab=t.dataset.tab; filt={q:'',status:t.dataset.status||'',cat:''}; return render(); }
+  if(a==='open') return detail(id);
+  if(a==='close') return closeModal();
+  if(a==='submit') return doSubmit();
+  if(a==='reset'){ S=seed(); filt={q:'',status:'',cat:''}; closeModal(); return commit('Example data restored'); }
+  if(a==='copycsv'){ const b=$('#csvbox'); b.select(); (navigator.clipboard?navigator.clipboard.writeText(b.value):Promise.reject()).then(()=>toast('CSV copied'),()=>toast('Press Ctrl+C to copy the selected text')); return; }
+  if(A[a]) return A[a](id);
+});
+document.addEventListener('input', ev=>{ if(ev.target.id==='q'){ filt.q=ev.target.value; render(); } });
+document.addEventListener('change', ev=>{ if(ev.target.id==='fs'){filt.status=ev.target.value;render();} if(ev.target.id==='fc'){filt.cat=ev.target.value;render();} });
+document.addEventListener('submit', ev=>{ if(ev.target.id==='quickIssue'){ ev.preventDefault();
+  const id=val('qi-eq'),w=val('qi-who'),d=val('qi-dept'),du=val('qi-due'); if(!w||!d||!du) return toast('Fill in user, department and date'); issue(id,w,d,du); commit(`${id} allocated to ${w}`);} });
+document.addEventListener('keydown', ev=>{ if(ev.key==='Escape' && $('#layer').innerHTML) closeModal(); });
+render();
+</script>
+
+</body></html>
